@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ตะกร้าสินค้า | ทุเรียนคิง</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="header-inner">
+    <a href="index.html" class="logo">
+      <svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="24" cy="26" r="16" fill="#F0A93D"/>
+        <g fill="#1B4332">
+          <path d="M24 4 L27 12 L21 12 Z"/>
+          <path d="M12 8 L17 15 L11 17 Z"/>
+          <path d="M36 8 L37 17 L31 15 Z"/>
+          <path d="M6 20 L14 22 L11 27 Z"/>
+          <path d="M42 20 L37 27 L34 22 Z"/>
+          <path d="M9 34 L16 30 L17 36 Z"/>
+          <path d="M39 34 L31 36 L32 30 Z"/>
+          <path d="M24 44 L20 37 L28 37 Z"/>
+        </g>
+      </svg>
+      <span class="logo-text">ทุเรียนคิง<small>Durian King Online</small></span>
+    </a>
+    <nav class="main-nav">
+      <a href="index.html">หน้าแรก</a>
+      <a href="category.html">หมวดหมู่ &amp; ตรรกะเซต</a>
+      <a href="cart.html" class="active">ตะกร้า</a>
+    </nav>
+    <a href="cart.html" class="cart-pill" style="text-decoration:none;color:#fff">
+      🛒 ตะกร้า <span id="cart-count">0</span>
+    </a>
+  </div>
+</header>
+<svg class="spike-divider" viewBox="0 0 1200 40" preserveAspectRatio="none">
+  <polygon points="0,40 0,0 30,40 60,0 90,40 120,0 150,40 180,0 210,40 240,0 270,40 300,0 330,40 360,0 390,40 420,0 450,40 480,0 510,40 540,0 570,40 600,0 630,40 660,0 690,40 720,0 750,40 780,0 810,40 840,0 870,40 900,0 930,40 960,0 990,40 1020,0 1050,40 1080,0 1110,40 1140,0 1170,40 1200,0 1200,40"/>
+</svg>
+
+<main class="section">
+  <div class="section-head">
+    <h2>ตะกร้าสินค้าของคุณ</h2>
+    <p>ราคาสุทธิคำนวณด้วยเงื่อนไข if-else: ซื้อ ≥ 5 กก./ชิ้น หรือ เป็นสมาชิก ลดเพิ่มอีก 5% (ลดซ้อนสูงสุด 10%)</p>
+  </div>
+
+  <table class="cart-table">
+    <thead>
+      <tr><th>สินค้า</th><th>ราคา/หน่วย</th><th>จำนวน</th><th>รวม</th><th></th></tr>
+    </thead>
+    <tbody id="cart-body"></tbody>
+  </table>
+
+  <div class="summary-box">
+    <label class="member-toggle">
+      <input type="checkbox" id="member-check" onchange="renderCart()">
+      เป็นสมาชิก (ลดเพิ่มอีก 5%)
+    </label>
+    <div class="summary-row"><span>จำนวนรายการ</span><span id="sum-items">0</span></div>
+    <div class="summary-row"><span>ยอดรวมก่อนส่วนลด</span><span id="sum-subtotal">0 บาท</span></div>
+    <div class="summary-row"><span>ส่วนลดทั้งหมด</span><span id="sum-discount">0 บาท</span></div>
+    <div class="summary-row total"><span>ยอดชำระสุทธิ</span><span id="sum-total">0 บาท</span></div>
+    <div class="logic-note">
+      ตรรกะที่ใช้: <code>if (bulk && isMember) unit *= 0.90; else if (bulk || isMember) unit *= 0.95; else unit;</code>
+      โดย <code>bulk = qty ≥ 5</code>
+    </div>
+  </div>
+</main>
+
+<footer>
+  © 2026 ทุเรียนคิง — โปรเจกต์เว็บไซต์ตัวอย่างวิชาคณิตศาสตร์ดิสครีต (Set Theory · Logic · Boolean Logic · if-else)
+</footer>
+
+<script src="script.js"></script>
+<script>
+  function renderCart() {
+    const cart = getCart();
+    const isMember = document.getElementById("member-check").checked;
+    const body = document.getElementById("cart-body");
+
+    if (cart.length === 0) {
+      body.innerHTML = `<tr><td colspan="5" class="empty-note">ยังไม่มีสินค้าในตะกร้า — กลับไป <a href="index.html">เลือกซื้อทุเรียน</a></td></tr>`;
+    } else {
+      body.innerHTML = cart.map(item => {
+        const product = PRODUCTS.find(p => p.id === item.id);
+        if (!product) return "";
+        const unit = getUnitPrice(product);
+        const lineTotal = calcLineTotal(product, item.qty, isMember);
+        return `
+          <tr>
+            <td>${product.name}</td>
+            <td>${unit.toLocaleString()} บาท</td>
+            <td><input type="number" min="1" class="qty-input" value="${item.qty}"
+                  onchange="setCartQty(${product.id}, parseInt(this.value)||1); renderCart();"></td>
+            <td>${lineTotal.toLocaleString()} บาท</td>
+            <td><button class="remove-btn" onclick="removeFromCart(${product.id}); renderCart();">ลบ</button></td>
+          </tr>`;
+      }).join("");
+    }
+
+    // สรุปยอด
+    let subtotal = 0, total = 0, items = 0;
+    cart.forEach(item => {
+      const product = PRODUCTS.find(p => p.id === item.id);
+      if (!product) return;
+      subtotal += product.price * item.qty;
+      total += calcLineTotal(product, item.qty, isMember);
+      items += item.qty;
+    });
+
+    document.getElementById("sum-items").textContent = items;
+    document.getElementById("sum-subtotal").textContent = subtotal.toLocaleString() + " บาท";
+    document.getElementById("sum-discount").textContent = (subtotal - total).toLocaleString() + " บาท";
+    document.getElementById("sum-total").textContent = total.toLocaleString() + " บาท";
+  }
+
+  renderCart();
+</script>
+</body>
+</html>

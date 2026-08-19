@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>หมวดหมู่ &amp; ตรรกะเซต | ทุเรียนคิง</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="header-inner">
+    <a href="index.html" class="logo">
+      <svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="24" cy="26" r="16" fill="#F0A93D"/>
+        <g fill="#1B4332">
+          <path d="M24 4 L27 12 L21 12 Z"/>
+          <path d="M12 8 L17 15 L11 17 Z"/>
+          <path d="M36 8 L37 17 L31 15 Z"/>
+          <path d="M6 20 L14 22 L11 27 Z"/>
+          <path d="M42 20 L37 27 L34 22 Z"/>
+          <path d="M9 34 L16 30 L17 36 Z"/>
+          <path d="M39 34 L31 36 L32 30 Z"/>
+          <path d="M24 44 L20 37 L28 37 Z"/>
+        </g>
+      </svg>
+      <span class="logo-text">ทุเรียนคิง<small>Durian King Online</small></span>
+    </a>
+    <nav class="main-nav">
+      <a href="index.html">หน้าแรก</a>
+      <a href="category.html" class="active">หมวดหมู่ &amp; ตรรกะเซต</a>
+      <a href="cart.html">ตะกร้า</a>
+    </nav>
+    <a href="cart.html" class="cart-pill" style="text-decoration:none;color:#fff">
+      🛒 ตะกร้า <span id="cart-count">0</span>
+    </a>
+  </div>
+</header>
+<svg class="spike-divider" viewBox="0 0 1200 40" preserveAspectRatio="none">
+  <polygon points="0,40 0,0 30,40 60,0 90,40 120,0 150,40 180,0 210,40 240,0 270,40 300,0 330,40 360,0 390,40 420,0 450,40 480,0 510,40 540,0 570,40 600,0 630,40 660,0 690,40 720,0 750,40 780,0 810,40 840,0 870,40 900,0 930,40 960,0 990,40 1020,0 1050,40 1080,0 1110,40 1140,0 1170,40 1200,0 1200,40"/>
+</svg>
+
+<main class="section">
+  <div class="section-head">
+    <h2>หมวดหมู่สินค้า &amp; การดำเนินการเซต</h2>
+    <p>เลือกดำเนินการเซตด้านล่าง แล้วผลลัพธ์จะกรองซ้ำด้วยหมวดหมู่ที่ติ๊กไว้ (AND)</p>
+  </div>
+
+  <div class="control-panel">
+    <h2>1) เลือกการดำเนินการเซต (Set A = ลดราคา, Set B = แนะนำ)</h2>
+    <div class="control-group">
+      <div class="set-op-row" id="op-row">
+        <button class="op-btn" data-op="ALL"><span>U</span> — สินค้าทั้งหมด</button>
+        <button class="op-btn" data-op="A"><span>A</span> — ลดราคา</button>
+        <button class="op-btn" data-op="B"><span>B</span> — แนะนำ</button>
+        <button class="op-btn" data-op="AiB"><span>A ∩ B</span> — ลดราคาและแนะนำ</button>
+        <button class="op-btn" data-op="AuB"><span>A ∪ B</span> — ลดราคาหรือแนะนำ</button>
+        <button class="op-btn" data-op="A-B"><span>A − B</span> — ลดราคาอย่างเดียว</button>
+        <button class="op-btn" data-op="B-A"><span>B − A</span> — แนะนำ ไม่ลดราคา</button>
+      </div>
+      <div class="result-line" id="op-explain"></div>
+    </div>
+
+    <h2 style="margin-top:22px">2) กรองตามหมวดหมู่ (Boolean OR ระหว่างหมวดที่ติ๊ก)</h2>
+    <div class="control-group">
+      <span class="glabel">ติ๊กได้มากกว่า 1 หมวดหมู่ — ไม่ติ๊กเลย = ไม่กรอง</span>
+      <div class="set-op-row" id="cat-row"></div>
+    </div>
+  </div>
+
+  <div class="grid" id="product-grid"></div>
+</main>
+
+<footer>
+  © 2026 ทุเรียนคิง — โปรเจกต์เว็บไซต์ตัวอย่างวิชาคณิตศาสตร์ดิสครีต (Set Theory · Logic · Boolean Logic · if-else)
+</footer>
+
+<script src="script.js"></script>
+<script>
+  let currentOp = "ALL";
+  let checkedCategories = new Set();
+
+  const OP_LABELS = {
+    ALL: "แสดงสินค้าทั้งหมดใน Universe (U)",
+    A:   "A = { p ∈ U | p.discount > 0 } — สินค้าลดราคา",
+    B:   "B = { p ∈ U | p.recommended = true } — สินค้าแนะนำ",
+    AiB: "A ∩ B — สมาชิกร่วมของ A และ B (ลดราคา AND แนะนำ)",
+    AuB: "A ∪ B — สมาชิกของ A หรือ B (ลดราคา OR แนะนำ)",
+    "A-B": "A − B — อยู่ใน A แต่ไม่อยู่ใน B (ลดราคาแต่ไม่ได้แนะนำ)",
+    "B-A": "B − A — อยู่ใน B แต่ไม่อยู่ใน A (แนะนำแต่ไม่ได้ลดราคา)",
+  };
+
+  function getOpResultIds() {
+    const A = getSetA(), B = getSetB();
+    // เงื่อนไข if-else เลือกฟังก์ชันเซตตามปุ่มที่กด
+    if (currentOp === "ALL") return new Set(PRODUCTS.map(p => p.id));
+    if (currentOp === "A") return A;
+    if (currentOp === "B") return B;
+    if (currentOp === "AiB") return setIntersection(A, B);
+    if (currentOp === "AuB") return setUnion(A, B);
+    if (currentOp === "A-B") return setDifference(A, B);
+    if (currentOp === "B-A") return setDifference(B, A);
+    return new Set();
+  }
+
+  function renderCategoryChips() {
+    const row = document.getElementById("cat-row");
+    row.innerHTML = CATEGORIES.map(c => `
+      <button class="op-btn ${checkedCategories.has(c) ? "active" : ""}" onclick="toggleCategory('${c}')">
+        <span>${c}</span>
+      </button>`).join("");
+  }
+
+  function toggleCategory(cat) {
+    if (checkedCategories.has(cat)) checkedCategories.delete(cat);
+    else checkedCategories.add(cat);
+    renderCategoryChips();
+    applyFilters();
+  }
+
+  function selectOp(op) {
+    currentOp = op;
+    document.querySelectorAll(".op-btn[data-op]").forEach(b =>
+      b.classList.toggle("active", b.dataset.op === op)
+    );
+    applyFilters();
+  }
+
+  function applyFilters() {
+    const resultIds = getOpResultIds();
+    let list = idsToProducts(resultIds);
+
+    // Boolean OR ระหว่างหมวดหมู่ที่ติ๊ก, แล้ว AND กับผลลัพธ์เซตด้านบน
+    if (checkedCategories.size > 0) {
+      list = list.filter(p => checkedCategories.has(p.category));
+    }
+
+    document.getElementById("op-explain").innerHTML =
+      `<code>${currentOp}</code> ${OP_LABELS[currentOp]} → พบ <b>${list.length}</b> รายการ`
+      + (checkedCategories.size ? ` (กรองซ้ำด้วยหมวดหมู่: ${[...checkedCategories].join(", ")})` : "");
+
+    renderGrid("product-grid", list);
+  }
+
+  document.getElementById("op-row").addEventListener("click", (e) => {
+    const btn = e.target.closest(".op-btn[data-op]");
+    if (btn) selectOp(btn.dataset.op);
+  });
+
+  selectOp("ALL");
+  renderCategoryChips();
+</script>
+</body>
+</html>
